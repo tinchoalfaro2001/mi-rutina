@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Gimnasio Marplatense</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; 
+            color: #292524; 
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        @media (max-width: 640px) {
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        .hide {
+            display: none;
+        }
+
+        .tab-active {
+            border-bottom: 2px solid #0f766e;
+            color: #0f766e;
+            font-weight: 600;
+        }
+
+        .day-active {
+            background-color: #0f766e;
+            color: white;
+            border-color: #0f766e;
+        }
+
+        .exercise-done {
+            opacity: 0.6;
+            background-color: #f5f5f4;
+            text-decoration: line-through;
+            border-color: #d6d3d1;
+        }
+        
+        .check-icon {
+            display: none;
+        }
+        
+        .exercise-done .check-icon {
+            display: inline-block;
+        }
+        
+        .exercise-done .emoji-icon {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Chosen Palette: Warm Neutrals & Teal Accent (Stone-50 background, Stone-800 text, Teal-700 accents) -->
+    <!-- Application Structure Plan: A dashboard with three main views (Resumen, Rutina, Análisis) designed to transition the user from a static list into an active tracking and analytical experience. The 'Resumen' provides immediate context, 'Rutina' offers task-oriented interaction for the gym floor, and 'Análisis' provides insights into training volume using Chart.js, enhancing the understanding of the routine's structure. -->
+    <!-- Visualization & Content Choices: Report Info -> Volume per muscle group -> Goal: Compare/Inform -> Viz: Radar Chart & Bar Chart -> Interaction: Hover tooltips, legend toggles -> Justification: Visually demonstrates the balance of the routine across the body, which is hard to grasp from a text list -> Library: Chart.js. Confirming NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="max-w-5xl mx-auto px-4 py-8 md:px-8">
+        
+        <header class="mb-8 border-b border-stone-200 pb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <p class="text-sm font-semibold tracking-widest text-stone-500 uppercase">Gimnasio Marplatense</p>
+                <h1 class="text-3xl font-bold text-stone-800 mt-1">Hola, Martín 🏋️‍♂️</h1>
+                <p class="text-stone-600 mt-2 italic">"La disciplina le gana al talento. ¡Dale con todo esta semana!"</p>
+            </div>
+            <div class="bg-white px-6 py-3 rounded-xl shadow-sm border border-stone-100 text-center">
+                <p class="text-xs text-stone-500 uppercase tracking-wider">Plan Actual</p>
+                <p class="text-lg font-bold text-teal-700">Mes 2</p>
+            </div>
+        </header>
+
+        <nav class="flex overflow-x-auto gap-6 border-b border-stone-200 mb-8 no-scrollbar">
+            <button onclick="app.switchTab('resumen')" id="tab-resumen" class="pb-3 px-2 text-stone-500 hover:text-stone-800 transition-colors tab-active whitespace-nowrap">📊 Resumen General</button>
+            <button onclick="app.switchTab('rutina')" id="tab-rutina" class="pb-3 px-2 text-stone-500 hover:text-stone-800 transition-colors whitespace-nowrap">📝 Rutina Diaria</button>
+            <button onclick="app.switchTab('analisis')" id="tab-analisis" class="pb-3 px-2 text-stone-500 hover:text-stone-800 transition-colors whitespace-nowrap">📈 Análisis de Volumen</button>
+        </nav>
+
+        <main>
+            <section id="view-resumen">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Vista Panorámica del Plan</h2>
+                    <p class="text-stone-600 leading-relaxed">
+                        Esta sección te ofrece una visión ejecutiva de tu Mes 2. Aquí puedes observar la distribución general de tu esfuerzo y las métricas clave de tu rutina, permitiéndote entender rápidamente el enfoque y la intensidad de tu entrenamiento semanal.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex items-center gap-4">
+                        <div class="text-4xl">📅</div>
+                        <div>
+                            <p class="text-sm text-stone-500 font-medium">Días de Entrenamiento</p>
+                            <p class="text-2xl font-bold text-stone-800">5 Días</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex items-center gap-4">
+                        <div class="text-4xl">💪</div>
+                        <div>
+                            <p class="text-sm text-stone-500 font-medium">Total de Ejercicios</p>
+                            <p class="text-2xl font-bold text-stone-800">20 Ejercicios</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex items-center gap-4">
+                        <div class="text-4xl">🔥</div>
+                        <div>
+                            <p class="text-sm text-stone-500 font-medium">Volumen Semanal</p>
+                            <p class="text-2xl font-bold text-stone-800">96 Series</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold text-stone-800 mb-4 text-center">Balance Muscular (Series por Grupo)</h3>
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-rutina" class="hide">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Tu Rutina Interactiva</h2>
+                    <p class="text-stone-600 leading-relaxed">
+                        Aquí encontrarás el desglose diario de tus ejercicios organizados por enfoque. Selecciona el día de la semana y haz clic en las tarjetas de los ejercicios a medida que los completes para llevar un registro de tu progreso en tiempo real durante tu sesión.
+                    </p>
+                </div>
+
+                <div class="flex overflow-x-auto gap-3 mb-8 pb-2" id="day-selector">
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <div class="mb-6 border-b border-stone-100 pb-4">
+                        <h3 id="daily-title" class="text-xl font-bold text-teal-700 capitalize">Día</h3>
+                        <p id="daily-focus" class="text-stone-500 italic mt-1">Enfoque</p>
+                    </div>
+                    
+                    <div id="exercise-list" class="space-y-8">
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-analisis" class="hide">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Análisis Profundo del Volumen</h2>
+                    <p class="text-stone-600 leading-relaxed">
+                        Profundiza en la estructura de tu rutina. Estos gráficos te ayudan a entender visualmente la carga de trabajo diaria y la distribución de repeticiones, permitiéndote identificar los días más pesados y cómo se estructura la hipertrofia muscular.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-stone-800 mb-4 text-center">Carga de Trabajo Diaria (Total Series)</h3>
+                        <div class="chart-container">
+                            <canvas id="barChartDaily"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-stone-800 mb-4 text-center">Intensidad (Promedio de Reps por Grupo)</h3>
+                        <div class="chart-container">
+                            <canvas id="barChartReps"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const routineData = {
+            lunes: {
+                id: 'lunes',
+                name: 'Lunes',
+                focus: 'Empuje Superior',
+                groups: [
+                    {
+                        name: 'Pectorales',
+                        exercises: [
+                            { id: 'l1', name: 'Press Plano con Barra', series: 5, reps: 6, icon: '⚖️' },
+                            { id: 'l2', name: 'Press Inclinado Convergente', series: 5, reps: 10, icon: '↗️' },
+                            { id: 'l3', name: 'Press Declinado Convergente', series: 5, reps: 12, icon: '↘️' },
+                            { id: 'l4', name: 'Apertura Banco Plano', series: 4, reps: 12, icon: '👐' }
+                        ]
+                    },
+                    {
+                        name: 'Tríceps',
+                        exercises: [
+                            { id: 'l5', name: 'Extensión Acostado con Barra', series: 5, reps: 8, icon: '🧠' },
+                            { id: 'l6', name: 'Máquina Fondera', series: 4, reps: 15, icon: '🪑' },
+                            { id: 'l7', name: 'Tirón con Soga', series: 4, reps: 20, icon: '🧵' }
+                        ]
+                    },
+                    {
+                        name: 'Abdomen',
+                        exercises: [
+                            { id: 'l8', name: 'Elevación Banco Inclinado', series: 4, reps: 25, icon: '🧗‍♂️' },
+                            { id: 'l9', name: 'Cruzados', series: 4, reps: 20, icon: '🔄' },
+                            { id: 'l10', name: 'Puente Isométrico (Plancha)', series: 20, reps: '20s', icon: '⏱️' }
+                        ]
+                    }
+                ]
+            },
+            martes: {
+                id: 'martes',
+                name: 'Martes',
+                focus: 'Fuerza de Piernas',
+                groups: [
+                    {
+                        name: 'Tren Inferior',
+                        exercises: [
+                            { id: 'm1', name: 'Sentadilla con Máquina', series: 5, reps: 8, icon: '🏋️‍♂️' },
+                            { id: 'm2', name: 'Cuádriceps Máquina (Extensiones)', series: 5, reps: 10, icon: '🦵' },
+                            { id: 'm3', name: 'Prensa 45° Grados', series: 5, reps: 10, icon: '↗️' },
+                            { id: 'm4', name: 'Bíceps Femoral', series: 5, reps: 12, icon: '🔗' },
+                            { id: 'm5', name: 'Pantorrilla Parado', series: 5, reps: 20, icon: '🦶' }
+                        ]
+                    }
+                ]
+            },
+            miercoles: {
+                id: 'miercoles',
+                name: 'Miércoles',
+                focus: 'Deltoides',
+                groups: [
+                    {
+                        name: 'Hombros',
+                        exercises: [
+                            { id: 'w1', name: 'Press por Delante con Barra', series: 5, reps: 8, icon: '🏛️' },
+                            { id: 'w2', name: 'Vuelos Laterales', series: 5, reps: 10, icon: '🦅' },
+                            { id: 'w3', name: 'Press con Mancuerna', series: 4, reps: 8, icon: '🛠️' },
+                            { id: 'w4', name: 'Posteriores con Soga', series: 4, reps: 15, icon: '⚓' }
+                        ]
+                    }
+                ]
+            },
+            jueves: {
+                id: 'jueves',
+                name: 'Jueves',
+                focus: 'Tracción',
+                groups: [
+                    {
+                        name: 'Espalda',
+                        exercises: [
+                            { id: 'j1', name: 'Tirón Convergente', series: 6, reps: 10, icon: '📐' },
+                            { id: 'j2', name: 'Remo a Caballo (Remo en T)', series: 5, reps: 10, icon: '🐎' },
+                            { id: 'j3', name: 'Remo sentado Máquina', series: 5, reps: 12, icon: '🚣' },
+                            { id: 'j4', name: 'Tirón Manos Juntas', series: 5, reps: 8, icon: '🤝' },
+                            { id: 'j5', name: 'Espinales', series: 5, reps: 20, icon: '🐍' }
+                        ]
+                    }
+                ]
+            },
+            viernes: {
+                id: 'viernes',
+                name: 'Viernes',
+                focus: 'Brazos',
+                groups: [
+                    {
+                        name: 'Bíceps',
+                        exercises: [
+                            { id: 'v1', name: 'Curl con Barra', series: 5, reps: 8, icon: '📏' },
+                            { id: 'v2', name: 'Alternado con Mancuerna Martillo', series: 4, reps: 12, icon: '🔨' },
+                            { id: 'v3', name: 'Scott con Barra', series: 4, reps: 15, icon: '⛪' }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        const app = {
+            currentTab: 'resumen',
+            currentDay: 'lunes',
+            charts: {},
+
+            init() {
+                this.renderDaySelector();
+                this.renderRoutine(this.currentDay);
+                this.initCharts();
+            },
+
+            switchTab(tabId) {
+                document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('tab-active'));
+                document.getElementById(`tab-${tabId}`).classList.add('tab-active');
+
+                document.getElementById('view-resumen').classList.add('hide');
+                document.getElementById('view-rutina').classList.add('hide');
+                document.getElementById('view-analisis').classList.add('hide');
+
+                document.getElementById(`view-${tabId}`).classList.remove('hide');
+                this.currentTab = tabId;
+
+                if(tabId === 'resumen' || tabId === 'analisis') {
+                    this.updateCharts();
+                }
+            },
+
+            renderDaySelector() {
+                const container = document.getElementById('day-selector');
+                container.innerHTML = '';
+                
+                Object.values(routineData).forEach(day => {
+                    const btn = document.createElement('button');
+                    btn.className = `px-6 py-3 rounded-xl font-medium text-sm transition-all border ${this.currentDay === day.id ? 'day-active' : 'bg-white text-stone-600 border-stone-200 hover:border-teal-600 hover:text-teal-700'}`;
+                    btn.innerText = day.name;
+                    btn.onclick = () => {
+                        this.currentDay = day.id;
+                        this.renderDaySelector(); 
+                        this.renderRoutine(day.id);
+                    };
+                    container.appendChild(btn);
+                });
+            },
+
+            renderRoutine(dayId) {
+                const day = routineData[dayId];
+                document.getElementById('daily-title').innerText = `${day.name}: ${day.groups.map(g => g.name).join(' + ')}`;
+                document.getElementById('daily-focus').innerText = `Enfoque: ${day.focus}`;
+
+                const listContainer = document.getElementById('exercise-list');
+                listContainer.innerHTML = '';
+
+                day.groups.forEach(group => {
+                    const groupDiv = document.createElement('div');
+                    
+                    const groupTitle = document.createElement('h4');
+                    groupTitle.className = 'text-sm font-bold text-stone-400 uppercase tracking-widest mb-3';
+                    groupTitle.innerText = group.name;
+                    groupDiv.appendChild(groupTitle);
+
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+
+                    group.exercises.forEach(ex => {
+                        const card = document.createElement('div');
+                        card.className = 'p-4 rounded-xl border border-stone-200 cursor-pointer transition-all hover:shadow-md flex items-center justify-between select-none';
+                        card.onclick = () => card.classList.toggle('exercise-done');
+
+                        card.innerHTML = `
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center text-xl">
+                                    <span class="emoji-icon">${ex.icon}</span>
+                                    <span class="check-icon text-teal-600">✓</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-stone-800">${ex.name}</p>
+                                    <p class="text-sm text-teal-700 font-medium">${ex.series} Series × ${ex.reps} Reps</p>
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+
+                    groupDiv.appendChild(grid);
+                    listContainer.appendChild(groupDiv);
+                });
+            },
+
+            calculateStats() {
+                const muscleVol = { Pecho: 0, Tríceps: 0, Abdomen: 0, Piernas: 0, Hombros: 0, Espalda: 0, Bíceps: 0 };
+                const dayVol = { Lunes: 0, Martes: 0, Miércoles: 0, Jueves: 0, Viernes: 0 };
+                const avgReps = { Pecho: 0, Tríceps: 0, Abdomen: 0, Piernas: 0, Hombros: 0, Espalda: 0, Bíceps: 0 };
+                const repCounts = { Pecho: 0, Tríceps: 0, Abdomen: 0, Piernas: 0, Hombros: 0, Espalda: 0, Bíceps: 0 };
+
+                const mapGroup = (name) => {
+                    if(name === 'Pectorales') return 'Pecho';
+                    if(name === 'Tren Inferior') return 'Piernas';
+                    return name;
+                };
+
+                Object.values(routineData).forEach(day => {
+                    day.groups.forEach(group => {
+                        const gName = mapGroup(group.name);
+                        group.exercises.forEach(ex => {
+                            const series = parseInt(ex.series);
+                            muscleVol[gName] += series;
+                            dayVol[day.name] += series;
+                            
+                            let reps = parseInt(ex.reps);
+                            if(!isNaN(reps)) {
+                                avgReps[gName] += reps;
+                                repCounts[gName]++;
+                            }
+                        });
+                    });
+                });
+
+                const finalAvgReps = {};
+                for(let key in avgReps) {
+                    finalAvgReps[key] = repCounts[key] > 0 ? (avgReps[key] / repCounts[key]).toFixed(1) : 0;
+                }
+
+                return { muscleVol, dayVol, finalAvgReps };
+            },
+
+            initCharts() {
+                const stats = this.calculateStats();
+
+                Chart.defaults.font.family = "'Inter', sans-serif";
+                Chart.defaults.color = '#78716c';
+
+                const radarCtx = document.getElementById('radarChart').getContext('2d');
+                this.charts.radar = new Chart(radarCtx, {
+                    type: 'polarArea',
+                    data: {
+                        labels: Object.keys(stats.muscleVol),
+                        datasets: [{
+                            label: 'Total Series',
+                            data: Object.values(stats.muscleVol),
+                            backgroundColor: [
+                                'rgba(15, 118, 110, 0.7)',
+                                'rgba(217, 119, 6, 0.7)',
+                                'rgba(37, 99, 235, 0.7)',
+                                'rgba(225, 29, 72, 0.7)',
+                                'rgba(147, 51, 234, 0.7)',
+                                'rgba(5, 150, 105, 0.7)',
+                                'rgba(202, 138, 4, 0.7)'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { r: { ticks: { display: false } } },
+                        plugins: { legend: { position: 'right' } }
+                    }
+                });
+
+                const barDailyCtx = document.getElementById('barChartDaily').getContext('2d');
+                this.charts.barDaily = new Chart(barDailyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(stats.dayVol),
+                        datasets: [{
+                            label: 'Series por Día',
+                            data: Object.values(stats.dayVol),
+                            backgroundColor: 'rgba(15, 118, 110, 0.8)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, grid: { color: '#f5f5f4' } }, x: { grid: { display: false } } }
+                    }
+                });
+
+                const barRepsCtx = document.getElementById('barChartReps').getContext('2d');
+                this.charts.barReps = new Chart(barRepsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(stats.finalAvgReps).filter(k => k !== 'Abdomen'), 
+                        datasets: [{
+                            label: 'Promedio Reps',
+                            data: Object.keys(stats.finalAvgReps).filter(k => k !== 'Abdomen').map(k => stats.finalAvgReps[k]),
+                            backgroundColor: 'rgba(168, 162, 158, 0.8)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, grid: { color: '#f5f5f4' } }, x: { grid: { display: false } } }
+                    }
+                });
+            },
+
+            updateCharts() {
+                if(this.charts.radar) this.charts.radar.update();
+                if(this.charts.barDaily) this.charts.barDaily.update();
+                if(this.charts.barReps) this.charts.barReps.update();
+            }
+        };
+
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
